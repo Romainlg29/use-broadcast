@@ -1,0 +1,36 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: read }
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  publish:
+    environment: npm-release
+    timeout-minutes: 15
+    permissions: { attestations: write, contents: read, id-token: write }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+        with: { version: 11.9.0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: 24, registry-url: https://registry.npmjs.org }
+      - run: pnpm install --frozen-lockfile
+      - id: metadata
+        shell: bash
+        run: |
+          version="$(node -p "require('./packages/use-broadcast-ts/package.json').version")"
+          test "${GITHUB_REF_NAME#v}" = "$version"
+          if [[ "$version" == *-* ]]; then
+            echo "dist-tag=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "dist-tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+      - run: pnpm validate
+      - shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          pnpm --filter use-broadcast-ts pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
+      - uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661
+        with: { subject-path: artifacts/*.tgz }
+      - run: npm publish artifacts/*.tgz --provenance --access public --tag "${{ steps.metadata.outputs.dist-tag }}"

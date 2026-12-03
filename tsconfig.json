@@ -1,18 +1,7 @@
 {
-  "compilerOptions": {
-    "module": "esnext",
-    "target": "es2018",
-    "allowSyntheticDefaultImports": true,
-    "jsx": "react",
-    "strict": true,
-    "preserveSymlinks": true,
-    "moduleResolution": "Node",
-    "esModuleInterop": true,
-    "declaration": true,
-    "declarationDir": "dist",
-    "skipLibCheck": true,
-    "removeComments": false,
-    "baseUrl": "."
-  },
-  "include": ["src", "src/useBroadcast.test.ts"]
+  "files": [],
+  "references": [
+    { "path": "./packages/use-broadcast-ts/tsconfig.json" },
+    { "path": "./apps/showcase/tsconfig.json" }
+  ]
 }

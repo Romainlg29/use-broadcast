@@ -1,0 +1,114 @@
+{
+  "name": "use-broadcast-ts",
+  "version": "3.0.0-beta.0",
+  "description": "Small, ESM-only cross-context stores powered by the native BroadcastChannel API.",
+  "keywords": [
+    "angular",
+    "broadcast-channel",
+    "react",
+    "state",
+    "svelte",
+    "vue",
+    "zustand"
+  ],
+  "homepage": "https://github.com/Romainlg29/use-broadcast",
+  "bugs": {
+    "url": "https://github.com/Romainlg29/use-broadcast/issues"
+  },
+  "license": "MIT",
+  "author": "Romain Le Gall",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Romainlg29/use-broadcast.git",
+    "directory": "packages/use-broadcast-ts"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./zustand": {
+      "types": "./dist/zustand.d.ts",
+      "import": "./dist/zustand.js"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js"
+    },
+    "./angular": {
+      "types": "./dist/angular.d.ts",
+      "import": "./dist/angular.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "import": "./dist/svelte.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "rimraf dist && pnpm build:js && pnpm build:types",
+    "build:js": "rolldown -c rolldown.config.mjs",
+    "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "tree-shaking:check": "node scripts/check-tree-shaking.mjs",
+    "pack:check": "pnpm build && pnpm tree-shaking:check && publint && pnpm pack --pack-destination .pack-check && node scripts/check-package-contents.mjs && node scripts/check-types-resolution.mjs"
+  },
+  "devDependencies": {
+    "@angular/core": "^22.0.0",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "^19.0.0",
+    "jsdom": "30.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rxjs": "7.8.2",
+    "svelte": "^5.0.0",
+    "vue": "^3.5.0",
+    "zustand": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=22.0.0 <23.0.0",
+    "react": ">=19.0.0 <20.0.0",
+    "svelte": ">=5.0.0 <6.0.0",
+    "vue": ">=3.5.0 <4.0.0",
+    "zustand": ">=5.0.0 <6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "zustand": {
+      "optional": true
+    }
+  }
+}

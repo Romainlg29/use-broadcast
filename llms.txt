@@ -1,0 +1,3 @@
+# use-broadcast-ts
+
+Install `use-broadcast-ts` and import `createBroadcastStore` from the root or `/core` for framework-free usage. Framework adapters create and clean up stores automatically: React `useBroadcast(name, initialState, options)` returns `[state, setState]`; Vue `useBroadcast` returns a ref; Angular `broadcastSignal` returns a signal; Svelte `broadcastStore` returns a store. Zustand uses `shared(creator, { name, ...options })`. State synchronizes through native BroadcastChannel structured cloning and falls back to local behavior during SSR.

@@ -1,0 +1,7 @@
+{
+  "plugins": ["typescript", "import", "unicorn"],
+  "rules": {
+    "no-console": "warn",
+    "no-debugger": "error"
+  }
+}

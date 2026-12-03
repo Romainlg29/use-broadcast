@@ -1,263 +1,184 @@
 # use-broadcast-ts
 
 [![Version](https://img.shields.io/npm/v/use-broadcast-ts?style=flat&colorA=000000&colorB=000000)](https://npmjs.com/package/use-broadcast-ts)
-[![Build Size](https://img.shields.io/bundlephobia/minzip/use-broadcast-ts?label=bundle%20size&style=flat&colorA=000000&colorB=000000)](https://bundlephobia.com/result?p=use-broadcast-ts)
-![GitHub Workflow Status (with branch)](https://img.shields.io/github/actions/workflow/status/Romainlg29/use-broadcast/basic.yml?branch=main&colorA=000000&colorB=000000)
-![GitHub](https://img.shields.io/github/license/Romainlg29/use-broadcast?&colorA=000000&colorB=000000)
+[![Bundle size](https://img.shields.io/bundlephobia/minzip/use-broadcast-ts?label=bundle%20size&style=flat&colorA=000000&colorB=000000)](https://bundlephobia.com/package/use-broadcast-ts)
+[![CI](https://img.shields.io/github/actions/workflow/status/Romainlg29/use-broadcast/ci.yml?branch=main&label=CI&colorA=000000&colorB=000000)](https://github.com/Romainlg29/use-broadcast/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/Romainlg29/use-broadcast?colorA=000000&colorB=000000)](./LICENSE)
 
-Use the Broadcast Channel API in React easily with `hooks` or `Zustand`, and Typescript!
+Share typed state between tabs and windows with the native Broadcast Channel API. Use the framework-free store directly or add the React, Zustand, Vue, Angular, or Svelte adapter you need.
 
 ```bash
-npm install use-broadcast-ts
+pnpm add use-broadcast-ts
 ```
 
-This package allows you to use the Broadcast API with a simple hook or by using Zustand v4/v5.
+Check out the [live demo](https://romainlg29.github.io/use-broadcast/).
 
-Checkout the [demo](https://romainlg29.github.io/use-broadcast/)!
+## Why use-broadcast-ts?
 
-## Usage with Zustand
+- Small, ESM-only, and tree-shakable
+- One framework-free core with isolated adapter entry points
+- Native structured cloning—no implicit JSON serialization
+- Initial hydration, continuous synchronization, and deterministic leader handoff
+- Selector-aware adapters that avoid unrelated updates
+- Quiet local-store behavior during SSR or without `BroadcastChannel`
+- No runtime dependency in the core package
 
-```jsx
-// useStore.ts
-import { create } from 'zustand';
-import { shared } from 'use-broadcast-ts';
+## Quick start
 
-type MyStore = {
-    count: number;
-    set: (n: number) => void;
-};
+```ts
+import { createBroadcastStore } from "use-broadcast-ts";
 
-const useStore = create<MyStore>(
-    shared(
-        (set) => ({
-            count: 0,
-            set: (n) => set({ count: n })
-        }),
-        { name: 'my-channel' }
-    )
-);
+const counter = createBroadcastStore("counter", { count: 0 });
 
-// MyComponent.tsx
-import { FC } from 'react';
-import { useShallow } from 'zustand/shallow'
+counter.subscribe(() => console.log(counter.getState()));
+counter.setState((state) => ({ count: state.count + 1 }));
+```
 
-const MyComponent : FC = () => {
+Open the same application in another tab with the same channel name and both stores will synchronize.
 
-    const count = useStore((s) => s.count);
-    const set = useStore((s) => s.set);
+## React
 
-    return (
-        <p>
-            <p>Count: {count}</p>
-            <button onClick={() => set(10)}/>
-        </p>
-    )
+```tsx
+import { useBroadcast } from "use-broadcast-ts/react";
+
+export function Counter() {
+  const [count, setCount] = useBroadcast("counter", 0);
+
+  return <button onClick={() => setCount((value) => value + 1)}>Count: {count}</button>;
 }
-
-export default MyComponent;
 ```
 
-You can use the Zustand store like any other Zustand store, but the store will be shared between all the tabs.
+The hook owns its broadcast store and cleans it up automatically. It uses `useSyncExternalStore`, stable subscriptions, memoized selections, and an optional equality function.
 
-On the first "render" of the store, the middleware will check if the store already exists in another tab / window. If the store exits, it will be synchronized, else the store will be created.
-
-If no tab is opened, the store will be created and will be shared as the "main" with the other tabs / windows.
-
-_**Note:** It cannot be used in server components as it needs an environment that support the Broadcast Channel API_
-
-#### New in v1.4.0
-
-- You don't have to specify a channel name anymore. The channel name is now automatically generated. **However, I strongly recommend you to use it.**
-
-## Usage with hooks
-
-```jsx
-import { FC } from 'react';
-import { useBroadcast } from 'use-broadcast-ts';
-
-const MyComponent: FC = () => {
-    const { state, send } = useBroadcast<{ value: number }>('my-channel', { value: 0 });
-
-    return (
-        <>
-            <p>My value is: {state.value}</p>
-            <button onClick={() => send({ value: 10 })} />
-        </>
-    );
-};
-
-export default MyComponent;
-```
-
-With the example above, the component will re-render when the channel receive or send a value.
-
-```jsx
-import { FC, useEffect } from 'react';
-import { useBroadcast } from 'use-broadcast-ts';
-
-const MyComponent: FC = () => {
-    const { send, subscribe } = useBroadcast<{ value: number }>('my-channel', { value: 0 }, { subscribe: true });
-
-    useEffect(() => {
-	    const unsub = subscribe(({ value }) => console.log(`My new value is: ${value}`));
-
-	    return () => unsub();
-    }, []);
-
-    return (
-        <>
-            <button onClick={() => send({ value: 10 })} />
-        </>
-    );
-};
-
-export default MyComponent;
-```
-
-With the example above, the component will not re-render when the channel receive or send a value but will call the `subscribe` callback.
-
-## API
-
-### shared (Zustand)
+## Zustand
 
 ```ts
-    shared(
-        (set, get, ...) => ...,
-        options?: SharedOptions
-    );
+import { create } from "zustand";
+import { shared } from "use-broadcast-ts/zustand";
+
+type CounterState = {
+  count: number;
+  increment(): void;
+};
+
+export const useCounter = create<CounterState>()(
+  shared(
+    (set) => ({
+      count: 0,
+      increment: () => set((state) => ({ count: state.count + 1 })),
+    }),
+    {
+      name: "counter",
+      // Functions cannot be structured-cloned, so actions are explicitly excluded.
+      partialize: ({ count }) => ({ count }),
+    },
+  ),
+);
 ```
 
-#### Parameters
+## Vue
 
-##### options
+```vue
+<script setup lang="ts">
+import { useBroadcast } from "use-broadcast-ts/vue";
 
-Type: `SharedOptions`
+const state = useBroadcast("counter", { count: 0 });
+</script>
 
-The options of the hook.
+<template>
+  <button @click="state = { count: state.count + 1 }">Count: {{ state.count }}</button>
+</template>
+```
 
-##### options.name
-
-Type: `string`
-
-The name of the channel to use.
-
-##### options.mainTimeout
-
-Type: `number` (default: `100`)
-
-The timeout in ms to wait for the main tab to respond.
-
-##### options.unsync
-
-Type: `boolean` (default: `false`)
-
-If true, the store will only synchronize once with the main tab. After that, the store will be unsynchronized.
-
-##### options.skipSerialization
-
-Type: `boolean` (default `false`)
-
-If true, will not serialize the state with `JSON.parse(JSON.stringify(state))` before sending it. This results in a performance boost, but you will have to ensure there are no unsupported types in the state or it will result in errors. See section [What data can I send?](#what-data-can-i-send) for more info.
-
-##### options.partialize
-Type: `(state: T) => Partial<T>` (default: `undefined`)
-
-Similar to `partialize` in the [Zustand persist middleware](https://zustand.docs.pmnd.rs/integrations/persisting-store-data#partialize), allows you to pick which of the state's fields are sent to other tabs. Can also be used to pre-process the state before it's sent if needed.
-
-##### options.merge
-Type: `(state: T, receivedState: Partial<T>) => T` (default: `undefined`)
-
-Similar to `merge` in the [Zustand persist middleware](https://zustand.docs.pmnd.rs/integrations/persisting-store-data#merge). A custom function that allows you to merge the current state with the state received from another tab.
-
-##### options.onBecomeMain
-
-Type: `(id: number) => void`
-
-A callback that will be called when the tab becomes the main tab.
-
-##### options.onTabsChange
-
-Type: `(tabs: number[]) => void`
-
-A callback that will be called when the number of tabs changes.
-Only triggered on the main tab.
-
-### useBroadcast (hooks)
+## Angular
 
 ```ts
-useBroadcast<T>(name: string, value?: T, options?: UseBroadcastOptions): {
-    state: T;
-    send: (value: T) => void;
-    subscribe: (callback: (e: T) => void) => () => void;
-};
+import { Component } from "@angular/core";
+import { broadcastSignal } from "use-broadcast-ts/angular";
+
+@Component({
+  selector: "app-counter",
+  standalone: true,
+  template: `<button (click)="increment()">Count: {{ state().count }}</button>`,
+})
+export class CounterComponent {
+  readonly state = broadcastSignal("counter", { count: 0 });
+
+  increment() {
+    this.state.update((state) => ({ count: state.count + 1 }));
+  }
+}
 ```
 
-#### Parameters
+## Svelte
 
-##### name
+```svelte
+<script lang="ts">
+  import { broadcastStore } from "use-broadcast-ts/svelte";
 
-Type: `string`
+  const state = broadcastStore("counter", { count: 0 });
+</script>
 
-The name of the channel to use.
+<button onclick={() => state.update((value) => ({ count: value.count + 1 }))}>
+  Count: {$state.count}
+</button>
+```
 
-##### value
+## Framework entry points
 
-Type: `T` (default: `undefined`)
+| Integration | Import                        | Returned value           | Guide                                         |
+| ----------- | ----------------------------- | ------------------------ | --------------------------------------------- |
+| Core        | `use-broadcast-ts` or `/core` | `BroadcastStore<T>`      | [Core API](./docs/frameworks/core.md)         |
+| React 19    | `use-broadcast-ts/react`      | `[state, setState]`      | [React guide](./docs/frameworks/react.md)     |
+| Zustand 5   | `use-broadcast-ts/zustand`    | State creator middleware | [Zustand guide](./docs/frameworks/zustand.md) |
+| Vue 3       | `use-broadcast-ts/vue`        | Writable shallow ref     | [Vue guide](./docs/frameworks/vue.md)         |
+| Angular 22  | `use-broadcast-ts/angular`    | Writable signal          | [Angular guide](./docs/frameworks/angular.md) |
+| Svelte 5    | `use-broadcast-ts/svelte`     | Writable store           | [Svelte guide](./docs/frameworks/svelte.md)   |
 
-The initial value of the channel.
+Only the imported entry point and its own peer dependency are included by the consumer's bundler. The package root exports core only.
 
-##### options
+Framework adapters create and dispose their core stores automatically. `createBroadcastStore` remains available for framework-free and advanced integrations.
 
-Type: `UseBroadcastOptions` (default: `{}`)
+## Options
 
-The options of the hook.
+```ts
+interface BroadcastOptions<T, P = T> {
+  partialize?: (state: T) => P;
+  merge?: (receivedState: P, currentState: T) => T;
+  electionTimeout?: number;
+  initializeOnly?: boolean;
+  onLeaderChange?: (leaderId: string | null) => void;
+  onPeersChange?: (peerIds: readonly string[]) => void;
+}
+```
 
-##### options.subscribe
+All transformations and callbacks are opt-in. `partialize` defaults to identity. Received plain objects shallow-merge by default, while custom `merge` functions use Zustand persist's `(receivedState, currentState)` argument order.
 
-Type: `boolean | undefined` (default: `undefined`)
-
-If true, the hook will not re-render the component when the channel receive a new value but will call the `subscribe` callback.
-
-#### Return
-
-##### state
-
-Type: `T`
-
-The current value of the channel.
-
-##### send
-
-Type: `(value: T) => void`
-
-Send a new value to the channel.
-
-##### subscribe
-
-Type: `(callback: (e: T) => void) => () => void`
-
-Subscribe to the channel. The callback will be called when the channel receive a new value and when the options.subscribe is set to true.
+Set `initializeOnly: true` to hydrate from an existing peer once and ignore later remote updates.
 
 ## What data can I send?
 
-You can send any of the supported types by the structured clone algorithm and `JSON.stringify` like :
+Values are passed directly to `BroadcastChannel.postMessage`, so anything supported by the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) can be sent—including `Date`, `Map`, `Set`, typed arrays, and `BigInt`.
 
-- `String`
-- `Boolean`
-- `Number`
-- `Array`
-- `Object`
-- `Date`
-- `...`
+Functions and DOM nodes are not cloneable. A failed update surfaces `DataCloneError`; nothing is silently stringified or discarded. Zustand stores containing actions should remove them with `partialize`.
 
-In short, you cannot send :
+## Documentation
 
-- `Function`
-- `Dom Element`
-- `BigInt` (This is only unsupported by `JSON.stringify`, so if you set `skipSerialization=true`, `BigInt`'s will work)
-- And some other types
+- [Core API and synchronization](./docs/frameworks/core.md)
+- [React](./docs/frameworks/react.md)
+- [Zustand](./docs/frameworks/zustand.md)
+- [Vue](./docs/frameworks/vue.md)
+- [Angular](./docs/frameworks/angular.md)
+- [Svelte](./docs/frameworks/svelte.md)
+- [Migrating from v2](./MIGRATION.md)
+- [Security policy](./SECURITY.md)
+- [Release process](./docs/RELEASE.md)
 
-See the [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) for more information. However, if you need to, you could use `partialize` to convert an unsupported type to a string and convert it back on the other end by providing a `merge` function.
+## Package and test guarantees
+
+The npm tarball is guarded by an explicit allowlist and size budget. It contains only the seven ESM entries, declarations and maps, `package.json`, this README, and the license—never tests, sources, fixtures, or showcase applications.
+
+Vitest covers the core protocol and every adapter. Playwright runs real two-page applications for React, Vue, Angular, Svelte, and Zustand. Rolldown fixture builds verify that unused adapters and peers are removed.
 
 ## License
 
