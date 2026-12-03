@@ -42,7 +42,7 @@ export default [
   },
   {
     input: `./src/index.ts`,
-    output: { file: `dist/index.js`, format: 'cjs' },
+    output: { file: `dist/index.cjs`, format: 'cjs' },
     external,
     plugins: [babel(getBabelOptions({ useESModules: false })), resolve({ extensions })],
   },
