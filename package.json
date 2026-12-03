@@ -19,6 +19,10 @@
 		},
 		"./package.json": "./package.json"
 	},
+	"files": [
+		"dist",
+		"!dist/*.test.d.ts"
+	],
 	"sideEffects": false,
 	"scripts": {
 		"build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && rollup -c --bundleConfigAsCjs",
